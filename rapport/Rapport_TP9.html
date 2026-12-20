@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Rapport TP9 – Connexions inversées et analyse des payloads avec Metasploit</title>
+<style>
+  @page { size: A4; margin: 10mm 12mm 11mm 12mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: #000; font-size: 8.9pt; line-height: 1.3; margin: 0; }
+  a { color: #000; text-decoration: none; }
+  mark { background: #FFE600; color: #000; padding: 0 2px; border-radius: 2px; }
+  h1 { font-size: 21pt; margin: 0 0 4px; line-height: 1.15; }
+  h2 { font-size: 12.5pt; margin: 14px 0 6px; padding: 3px 8px; background: #000; color: #FFE600; break-after: avoid; }
+  h3 { font-size: 10.3pt; margin: 9px 0 3px; border-left: 5px solid #FFE600; padding-left: 7px; break-after: avoid; }
+  p { margin: 3px 0 5px; }
+  ul { margin: 3px 0 5px 18px; padding: 0; }
+  li { margin: 1px 0; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 8.8pt; background: #f2f2f2; padding: 0 3px; border: 1px solid #ddd; }
+  .cover { border: 3px solid #000; border-left: 14px solid #FFE600; padding: 16px 18px; margin-bottom: 10px; }
+  .cover .sub { font-size: 11pt; margin: 2px 0 10px; }
+  .meta { display: grid; grid-template-columns: 120px 1fr; gap: 2px 8px; font-size: 9.4pt; }
+  .meta b { background: #000; color: #FFE600; padding: 0 6px; }
+  table { border-collapse: collapse; width: 100%; margin: 4px 0 6px; font-size: 8.2pt; break-inside: avoid; }
+  th { background: #000; color: #FFE600; text-align: left; padding: 3px 6px; border: 1px solid #000; }
+  td { border: 1px solid #000; padding: 3px 6px; vertical-align: top; }
+  tr:nth-child(even) td { background: #fafafa; }
+  figure { margin: 5px 0 7px; break-inside: avoid; }
+  figure img { width: 100%; border: 2px solid #000; display: block; }
+  figcaption { font-size: 8.2pt; margin-top: 2px; }
+  figcaption b { background: #FFE600; padding: 0 4px; }
+  .row { display: grid; gap: 8px; }
+  .c2 { grid-template-columns: 1fr 1fr; }
+  .c3 { grid-template-columns: 1fr 1fr 1fr; }
+  .box { border: 2px solid #000; border-left: 8px solid #FFE600; padding: 5px 9px; margin: 6px 0; break-inside: avoid; }
+  .warn { background: #FFE600; border: 2px solid #000; padding: 5px 9px; margin: 6px 0; break-inside: avoid; }
+  .diagram { display: grid; grid-template-columns: 1fr 1.1fr 1fr; align-items: center; gap: 0; margin: 8px 0; text-align: center; break-inside: avoid; }
+  .node { border: 3px solid #000; padding: 7px 4px; background: #fff; }
+  .node.k { background: #000; color: #FFE600; }
+  .node small { display: block; font-size: 8pt; }
+  .link { border-top: 4px solid #000; position: relative; margin: 0 -2px; height: 0; }
+  .link span { position: absolute; top: -20px; left: 0; right: 0; font-size: 8pt; background: #FFE600; margin: 0 14px; border: 1px solid #000; }
+  .pb { break-before: page; }
+  .foot { margin-top: 10px; font-size: 8pt; border-top: 2px solid #000; padding-top: 3px; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <h1>TP 9 &ndash; Connexions inversées et analyse des payloads avec Metasploit</h1>
+  <div class="sub"><mark>Laboratoire isolé Host-Only</mark> &middot; analyse défensive &middot; aucune charge malveillante exécutée</div>
+  <div class="meta">
+    <b>Établissement</b><span>EMSI</span>
+    <b>Encadrant</b><span>Pr. Akram CHHAYBI</span>
+    <b>Étudiant</b><span>Omar BABBA</span>
+    <b>Date</b><span>20 décembre 2026</span>
+    <b>Environnement</b><span>VirtualBox 7.2.8 &middot; Kali Linux (Metasploit 6.5.7-dev) &middot; Windows 10 (Defender actif)</span>
+  </div>
+</div>
+
+<div class="box">
+  <b>Résultat en une phrase.</b> Les parties <mark>1, 2, 3, 4, 6 (HTTP) et 7</mark> ont été réalisées dans le laboratoire avec les commandes de l'énoncé et 28 captures exploitables.
+  La <mark>partie 5</mark> (session de démonstration) et le <mark>PCAP de connexion inversée sur le port 4444</mark> reposent sur des fichiers de l'enseignant qui n'ont pas été fournis : ils sont signalés comme manquants (section 8), non inventés.
+</div>
+
+<h2>1. Laboratoire et connectivité</h2>
+<div class="diagram">
+  <div class="node k"><b>Kali Linux</b><small>192.168.56.10 / 24</small><small>Apache2, Metasploit, Wireshark</small></div>
+  <div class="link"><span>Réseau Host-Only 192.168.56.0/24</span></div>
+  <div class="node"><b>Windows 10 &ndash; cible de test</b><small>192.168.56.20 / 24</small><small>Defender actif &middot; hôte DESKTOP-LIJD7CI</small></div>
+</div>
+<table>
+  <tr><th>Machine</th><th>Adresse</th><th>Rôle</th><th>Preuve</th></tr>
+  <tr><td>Kali</td><td>192.168.56.10/24 (eth0)</td><td>Serveur HTTP, console Metasploit, analyse réseau</td><td>capture 07</td></tr>
+  <tr><td>Windows 10</td><td>192.168.56.20/24, passerelle 192.168.56.1, DHCP désactivé</td><td>Poste cible (client)</td><td>captures 01, 03</td></tr>
+</table>
+<div class="row c2">
+  <div>
+    <figure><img src="../captures/pour_rapport/03_partie1_windows_ipconfig_all.png"><figcaption><b>Cap. 03</b> <code>ipconfig /all</code> : <mark>192.168.56.20</mark>, DHCP désactivé.</figcaption></figure>
+    <figure><img src="../captures/pour_rapport/05_partie1_windows_ping_vers_kali_ok.png"><figcaption><b>Cap. 05</b> Windows vers Kali : <mark>4 réponses sur 4</mark>.</figcaption></figure>
+  </div>
+  <div>
+    <figure><img src="../captures/pour_rapport/07_partie1_kali_ping_vers_windows_ok.png"><figcaption><b>Cap. 07</b> Kali vers Windows : <mark>0 % de perte</mark>, ttl=128.</figcaption></figure>
+    <figure><img src="../captures/pour_rapport/06b_partie1_windows_regle_pare-feu_creee.png"><figcaption><b>Cap. 06b</b> Règle ICMP étroite créée : <mark>Enabled True, Inbound, Allow</mark>.</figcaption></figure>
+  </div>
+</div>
+<p><b>Deux ajustements ont été nécessaires et sont documentés.</b> (1) Kali était sur 172.28.128.10 : l'adresse a été fixée temporairement à 192.168.56.10/24 (non persistante au redémarrage). (2) Le pare-feu Windows bloquait l'écho ICMP entrant : <mark>une seule règle étroite</mark> (ICMPv4 type 8, source 192.168.56.10 uniquement) a été ajoutée (capture 06b). Aucune protection n'a été désactivée. Un instantané <code>avant-TP9</code> existe pour chaque machine.</p>
+
+<h2>2. MSFvenom : options et encodeur Shikata Ga Nai</h2>
+<div class="row c2" style="align-items:start">
+  <figure><img src="../captures/pour_rapport/10_partie2_msfvenom_help.png"><figcaption><b>Cap. 10</b> <code>msfvenom --help</code> : options <mark>-p, -f, -e, -i, -x, -o</mark>.</figcaption></figure>
+  <figure><img src="../captures/pour_rapport/13_partie2_list_options_reverse_tcp.png"><figcaption><b>Cap. 13</b> Options du payload : <mark>LHOST requis</mark>, <mark>LPORT 4444</mark>, EXITFUNC process.</figcaption></figure>
+</div>
+<table>
+  <tr><th>Paramètre</th><th>Rôle</th><th>Valeur / observation dans le labo</th></tr>
+  <tr><td><code>-p</code></td><td>Payload à utiliser</td><td><code>windows/meterpreter/reverse_tcp</code> (Meterpreter, stager TCP inversé, x86, Windows)</td></tr>
+  <tr><td><code>LHOST</code></td><td>Adresse d'écoute de l'attaquant : le payload s'y connecte</td><td><mark>Requis</mark>, sans valeur par défaut. Dans le labo : 192.168.56.10</td></tr>
+  <tr><td><code>LPORT</code></td><td>Port d'écoute</td><td><mark>4444</mark> par défaut, requis</td></tr>
+  <tr><td><code>EXITFUNC</code></td><td>Manière de terminer le payload</td><td><code>process</code> (valeurs : seh, thread, process, none)</td></tr>
+  <tr><td><code>-f</code></td><td>Format de sortie (exe, raw, psh, …)</td><td>Liste consultée (cap. 12), aucune génération</td></tr>
+  <tr><td><code>-e</code> / <code>-i</code></td><td>Encodeur / nombre d'itérations</td><td>Étude de <code>x86/shikata_ga_nai</code> uniquement (cap. 09)</td></tr>
+  <tr><td><code>-x</code> / <code>-o</code></td><td>Modèle d'exécutable / fichier de sortie</td><td>Décrits, <mark>non utilisés</mark></td></tr>
+</table>
+<div class="row c2">
+  <figure><img src="../captures/pour_rapport/09_partie2_encodeur_shikata_ga_nai.png"><figcaption><b>Cap. 09</b> <mark>x86/shikata_ga_nai</mark>, rang <b>excellent</b> : encodeur XOR additif polymorphe.</figcaption></figure>
+  <div class="box" style="margin-top:5px">
+    <b>Encodage, chiffrement, obfuscation.</b>
+    <ul>
+      <li><b>Encodage</b> : transformation réversible sans secret (Shikata Ga Nai). <mark>Ce n'est pas de la sécurité.</mark></li>
+      <li><b>Chiffrement</b> : transformation réversible <i>avec une clé</i> (option <code>--encrypt</code>).</li>
+      <li><b>Obfuscation</b> : rendre le code difficile à lire ou à signaturer.</li>
+    </ul>
+    Shikata Ga Nai change le contenu à chaque génération, mais <mark>le décodeur reste détectable</mark> : les antivirus modernes s'appuient sur le comportement, pas seulement sur les signatures.
+  </div>
+</div>
+
+<h2>3. Transfert HTTP contrôlé (Apache sur Kali)</h2>
+<div class="row c2">
+  <figure><img src="../captures/pour_rapport/14_partie3_apache_actif_et_curl.png"><figcaption><b>Cap. 14</b> Apache <mark>active (running)</mark>, <code>tp3.txt</code> créé, <code>curl -I</code> : <mark>200 OK</mark>, 29 octets.</figcaption></figure>
+  <div>
+    <figure><img src="../captures/pour_rapport/15_partie3_windows_telechargement_http.png"><figcaption><b>Cap. 15</b> <code>Invoke-WebRequest</code> puis <code>Get-Content</code> : contenu <mark>identique</mark>.</figcaption></figure>
+    <figure><img src="../captures/pour_rapport/16_partie3_kali_access_log_apache.png"><figcaption><b>Cap. 16</b> Journal Apache : <mark>GET /tp3.txt 200</mark> depuis 192.168.56.20.</figcaption></figure>
+  </div>
+</div>
+<p>Extrait du journal : <code>192.168.56.20 - - [20/Dec/2026:16:39:52 -0500] "GET /tp3.txt HTTP/1.1" 200 257 "-" "Mozilla/5.0 (Windows NT; Windows NT 10.0; en-GB) WindowsPowerShell/5.1.19041.6456"</code></p>
+<p><b>Lecture défensive.</b> L'agent utilisateur <mark>WindowsPowerShell</mark> trahit un client non navigateur : c'est un indicateur courant de téléchargement scripté. Le transfert montre aussi qu'<mark>HTTP en clair est lisible et traçable</mark> côté serveur comme côté réseau.</p>
+
+<h2>4. Metasploit : console et module handler</h2>
+<div class="row c2">
+  <figure><img src="../captures/pour_rapport/27_partie4_msfconsole_version.png"><figcaption><b>Cap. 27</b> <code>version</code> : <mark>Framework 6.5.7-dev</mark>, 2 711 exploits, 2 616 payloads, 57 encodeurs.</figcaption></figure>
+  <figure><img src="../captures/pour_rapport/28_partie4_msfconsole_info_handler.png"><figcaption><b>Cap. 28</b> <code>info exploit/multi/handler</code> : <mark>Generic Payload Handler</mark>, rang Manual.</figcaption></figure>
+</div>
+<p>Le module <code>exploit/multi/handler</code> est un <mark>« stub »</mark> : il ne contient aucun exploit, il <b>attend</b> la connexion d'un payload lancé hors du framework. Seules les commandes de lecture (<code>help</code>, <code>version</code>, <code>info</code>) ont été exécutées.</p>
+<table>
+  <tr><th>Élément du handler</th><th>Rôle</th><th>Cohérence requise avec MSFvenom</th></tr>
+  <tr><td><code>PAYLOAD</code></td><td>Type de payload attendu</td><td>Identique au payload généré (<code>windows/meterpreter/reverse_tcp</code>)</td></tr>
+  <tr><td><code>LHOST</code></td><td>Adresse d'écoute sur Kali</td><td>Même valeur que <code>LHOST</code> du payload</td></tr>
+  <tr><td><code>LPORT</code></td><td>Port d'écoute</td><td>Même valeur que <code>LPORT</code> (4444 par défaut)</td></tr>
+  <tr><td><code>exploit</code> / <code>run</code></td><td>Démarre l'écoute</td><td><mark>Non exécuté</mark> : interdit par l'énoncé</td></tr>
+</table>
+<p><i>Ces trois options sont celles du module handler d'après la documentation Metasploit ; la capture 28 montre la fiche du module, pas la liste des options.</i></p>
+
+<h2>5. Analyse Wireshark du téléchargement HTTP (partie 6)</h2>
+<div class="row c2">
+  <figure><img src="../captures/pour_rapport/18_partie6_wireshark_capture_complete.png"><figcaption><b>Cap. 18</b> Capture de 11 paquets : <mark>SYN, SYN-ACK, ACK</mark>, puis GET et 200 OK.</figcaption></figure>
+  <figure><img src="../captures/pour_rapport/19_partie6_wireshark_filtre_http.png"><figcaption><b>Cap. 19</b> Filtre <code>http</code> : 2 paquets affichés (11 au total).</figcaption></figure>
+</div>
+<table>
+  <tr><th>N°</th><th>Sens</th><th>Contenu</th><th>Commentaire</th></tr>
+  <tr><td>3</td><td>.20:59009 &rarr; .10:80</td><td><b>SYN</b> Seq=0</td><td>Le <mark>client (Windows) ouvre</mark> la connexion vers le serveur HTTP</td></tr>
+  <tr><td>4</td><td>.10:80 &rarr; .20:59009</td><td><b>SYN, ACK</b></td><td>Le serveur accepte</td></tr>
+  <tr><td>5</td><td>.20:59009 &rarr; .10:80</td><td><b>ACK</b></td><td><mark>Poignée de main à trois temps terminée</mark></td></tr>
+  <tr><td>6</td><td>.20 &rarr; .10</td><td>HTTP <code>GET /tp3.txt</code></td><td>Requête en clair, lisible dans Wireshark</td></tr>
+  <tr><td>8</td><td>.10 &rarr; .20</td><td>HTTP <code>200 OK (text/plain)</code></td><td>Réponse du serveur</td></tr>
+  <tr><td>10-11</td><td>FIN, ACK</td><td>Fermeture propre</td><td>Durée totale environ 5 s (délai du keep-alive)</td></tr>
+</table>
+<p>Les paquets 1 et 2 (FIN puis RST sur le port 59005) sont la fin d'une connexion précédente, ouverte avant le début de la capture ; ils n'appartiennent pas au transfert analysé.</p>
+<div class="row c2">
+  <figure><img src="../captures/pour_rapport/20_partie6_wireshark_filtre_tcp_port_80.png"><figcaption><b>Cap. 20</b> <code>tcp.port == 80</code> : tout le flux HTTP.</figcaption></figure>
+  <figure><img src="../captures/pour_rapport/21_partie6_wireshark_filtre_tcp_port_4444_vide.png"><figcaption><b>Cap. 21</b> <code>tcp.port == 4444</code> : <mark>0 paquet</mark>, car aucune connexion inversée n'a été générée.</figcaption></figure>
+</div>
+<div class="warn"><b>Ce que montrerait le PCAP de démonstration (non fourni).</b> En Reverse TCP, le <b>premier SYN part de la cible vers Kali sur le port 4444</b> : c'est une <mark>connexion sortante</mark> vue du poste Windows, ce qui lui permet de traverser un pare-feu qui bloque seulement l'entrant. C'est l'inverse de la capture ci-dessus, où le client contacte un serveur local sur le port 80.</div>
+
+<h2>6. Reverse TCP, reverse shell, Meterpreter</h2>
+<table>
+  <tr><th></th><th>Reverse TCP</th><th>Reverse shell</th><th>Meterpreter</th></tr>
+  <tr><td><b>Nature</b></td><td>Mode de <mark>connexion</mark> : la cible appelle l'attaquant</td><td><mark>Charge utile</mark> : donne un interpréteur de commandes (cmd, sh)</td><td><mark>Charge utile avancée</mark> : agent en mémoire, riche en fonctions</td></tr>
+  <tr><td><b>Sens</b></td><td>Cible &rarr; attaquant (sortant)</td><td>Cible &rarr; attaquant (le plus souvent)</td><td>Cible &rarr; attaquant, via un stager puis un étage complet</td></tr>
+  <tr><td><b>Capacités</b></td><td>Aucune seule : transporte la session</td><td>Commandes du système uniquement</td><td>Transfert de fichiers, processus, réseau, chargement de modules</td></tr>
+  <tr><td><b>Traces</b></td><td>Connexion TCP vers un port inhabituel</td><td>Processus shell avec entrées/sorties réseau</td><td>Mémoire, flux chiffrable, comportements d'agent</td></tr>
+  <tr><td><b>Exemple</b></td><td><code>windows/meterpreter/<b>reverse_tcp</b></code></td><td><code>windows/shell/reverse_tcp</code></td><td><code>windows/<b>meterpreter</b>/reverse_tcp</code></td></tr>
+</table>
+<p>Ces notions se <b>combinent</b> : le payload étudié est un <mark>Meterpreter</mark> livré en <mark>Reverse TCP</mark>. L'opposé du Reverse TCP est le <i>bind TCP</i>, où la cible ouvre un port et attend (plus facile à bloquer par un pare-feu entrant).</p>
+
+<h2>7. Détection côté Windows (partie 7)</h2>
+<div class="row c2">
+  <figure><img src="../captures/pour_rapport/24_partie7_windows_get_nettcpconnection.png"><figcaption><b>Cap. 24</b> <code>Get-NetTCPConnection</code> : ports en écoute (135, 445, 139, 5040…) et <mark>une connexion SynSent vers 192.168.56.103:1514</mark>.</figcaption></figure>
+  <figure><img src="../captures/pour_rapport/30_partie7_windows_processus_connexion_1514_wazuh.png"><figcaption><b>Cap. 30</b> Le propriétaire est <mark>wazuh-agent.exe</mark>, dans <code>C:\Program Files (x86)\ossec-agent</code>.</figcaption></figure>
+</div>
+<div class="row c2">
+  <figure><img src="../captures/pour_rapport/25_partie7_windows_get_process.png"><figcaption><b>Cap. 25</b> <code>Get-Process</code> : chemins système attendus (<mark>System32</mark>, <mark>Explorer</mark>).</figcaption></figure>
+  <figure><img src="../captures/pour_rapport/26_partie7_windows_defender_status.png"><figcaption><b>Cap. 26</b> <code>Get-MpComputerStatus</code> : <mark>AMServiceEnabled True</mark>, <mark>RealTimeProtectionEnabled True</mark>.</figcaption></figure>
+</div>
+<div class="box"><b>Leçon.</b> Une connexion sortante vers un port inhabituel n'est <mark>pas une preuve de compromission</mark> : ici c'est un agent de supervision légitime dont le serveur ne répond pas (état SynSent). Il faut toujours relier la connexion à un <b>processus</b>, vérifier son <b>chemin</b> et sa <b>signature</b>.</div>
+
+<table>
+  <tr><th colspan="2">3 indicateurs de compromission (IOC)</th><th colspan="2">3 protections</th></tr>
+  <tr>
+    <td>1</td><td><mark>Connexion sortante</mark> vers un port atypique (par ex. 4444) depuis un processus non attendu</td>
+    <td>1</td><td><mark>Antivirus / EDR actif</mark> en temps réel et règles de réduction de surface d'attaque (Defender : True / True)</td>
+  </tr>
+  <tr>
+    <td>2</td><td>Processus lancé depuis un chemin inhabituel (Temp, AppData, Téléchargements), sans signature</td>
+    <td>2</td><td><mark>Filtrage du trafic sortant</mark> et segmentation du réseau : n'autoriser que les destinations nécessaires</td>
+  </tr>
+  <tr>
+    <td>3</td><td>Téléchargement scripté (agent <code>WindowsPowerShell</code> dans le journal du serveur) suivi d'une exécution</td>
+    <td>3</td><td><mark>Journalisation et supervision</mark> (Sysmon, Wazuh, IDS) avec moindre privilège et liste d'applications autorisées</td>
+  </tr>
+</table>
+
+<h2>8. Limites, éléments manquants et conclusion</h2>
+<table>
+  <tr><th>Élément</th><th>État</th><th>Raison</th></tr>
+  <tr><td>Parties 1, 2, 3, 4, 6 (HTTP), 7</td><td><mark>Réalisées</mark></td><td>Captures 01 à 30</td></tr>
+  <tr><td>Partie 5 : session de démonstration</td><td>Non réalisée</td><td>Journaux et captures de l'enseignant non fournis</td></tr>
+  <tr><td>PCAP Reverse TCP (port 4444)</td><td>Non analysé</td><td>PCAP de démonstration non fourni : section 5 commente le comportement attendu</td></tr>
+  <tr><td><code>backdoor.exe</code>, handler lancé, session Meterpreter</td><td>Volontairement <mark>non exécutés</mark></td><td>Interdits par l'énoncé (laboratoire défensif, protections conservées)</td></tr>
+  <tr><td><code>msfvenom --version</code></td><td>Sortie « version unknown »</td><td>Reportée telle quelle (capture 08)</td></tr>
+</table>
+<div class="box">
+  <b>Conclusion.</b> Le laboratoire a montré, avec des données réelles, comment <mark>un transfert HTTP se lit dans les journaux et dans Wireshark</mark> (poignée de main SYN/SYN-ACK/ACK, requête, réponse), comment <mark>les options LHOST et LPORT relient payload et handler</mark>, et comment <mark>relier une connexion sortante à son processus</mark> pour décider si elle est légitime. La détection repose sur le <b>comportement</b> (sens de la connexion, processus, chemin) plus que sur la seule signature.
+</div>
+<div class="foot">Rapport TP9 &middot; EMSI &middot; laboratoire Host-Only isolé &middot; toutes les captures sont dans <code>captures/annotees</code> (surlignage jaune) et <code>captures/originales</code> &middot; annexe : <code>Annexe_captures.pdf</code>.</div>
+
+</body>
+</html>
