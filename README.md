@@ -78,34 +78,34 @@ Les étapes suivent **l'ordre réel de réalisation**. Chaque étape indique la 
 <details>
 <summary><b>Index des étapes</b></summary>
 
-1. [Adresse IP de la cible Windows](#étape-1--adresse-ip-de-la-cible-windows)
-2. [Détail de la configuration Windows](#étape-2--détail-de-la-configuration-windows)
-3. [Adressage de Kali et premier test de ping](#étape-3--adressage-de-kali-et-premier-test-de-ping)
-4. [Preuve que le lien fonctionne dans l'autre sens](#étape-4--preuve-que-le-lien-fonctionne-dans-lautre-sens)
-5. [Règle de pare-feu minimale](#étape-5--règle-de-pare-feu-minimale)
-6. [Connectivité validée](#étape-6--connectivité-validée)
-7. [Version de MSFvenom](#étape-7--version-de-msfvenom)
-8. [Étude de l'encodeur Shikata Ga Nai](#étape-8--étude-de-lencodeur-shikata-ga-nai)
-9. [Aide de MSFvenom](#étape-9--aide-de-msfvenom)
-10. [Catalogue des payloads](#étape-10--catalogue-des-payloads)
-11. [Formats de sortie](#étape-11--formats-de-sortie)
-12. [Options du payload Reverse TCP](#étape-12--options-du-payload-reverse-tcp)
-13. [Serveur HTTP de test sur Kali](#étape-13--serveur-http-de-test-sur-kali)
-14. [Téléchargement depuis Windows](#étape-14--téléchargement-depuis-windows)
-15. [Ce que le serveur a enregistré](#étape-15--ce-que-le-serveur-a-enregistré)
-16. [Le trafic en ligne de commande](#étape-16--le-trafic-en-ligne-de-commande)
-17. [Capture complète dans Wireshark](#étape-17--capture-complète-dans-wireshark)
-18. [Filtre `http`](#étape-18--filtre-http)
-19. [Filtre `tcp.port == 80`](#étape-19--filtre-tcp.port-==-80)
-20. [Filtre `tcp.port == 4444`](#étape-20--filtre-tcp.port-==-4444)
-21. [Filtre `ip.addr == 192.168.56.20`](#étape-21--filtre-ip.addr-==-192.168.56.20)
-22. [Connexions réseau de Windows](#étape-22--connexions-réseau-de-windows)
-23. [Processus en cours](#étape-23--processus-en-cours)
-24. [État de l'antivirus](#étape-24--état-de-lantivirus)
-25. [Console Metasploit](#étape-25--console-metasploit)
-26. [Fiche du module handler](#étape-26--fiche-du-module-handler)
-27. [Aide de la console](#étape-27--aide-de-la-console)
-28. [Identifier le propriétaire de la connexion suspecte](#étape-28--identifier-le-propriétaire-de-la-connexion-suspecte)
+1. Adresse IP de la cible Windows
+2. Détail de la configuration Windows
+3. Adressage de Kali et premier test de ping
+4. Preuve que le lien fonctionne dans l'autre sens
+5. Règle de pare-feu minimale
+6. Connectivité validée
+7. Version de MSFvenom
+8. Étude de l'encodeur Shikata Ga Nai
+9. Aide de MSFvenom
+10. Catalogue des payloads
+11. Formats de sortie
+12. Options du payload Reverse TCP
+13. Serveur HTTP de test sur Kali
+14. Téléchargement depuis Windows
+15. Ce que le serveur a enregistré
+16. Le trafic en ligne de commande
+17. Capture complète dans Wireshark
+18. Filtre `http`
+19. Filtre `tcp.port == 80`
+20. Filtre `tcp.port == 4444`
+21. Filtre `ip.addr == 192.168.56.20`
+22. Connexions réseau de Windows
+23. Processus en cours
+24. État de l'antivirus
+25. Console Metasploit
+26. Fiche du module handler
+27. Aide de la console
+28. Identifier le propriétaire de la connexion suspecte
 
 </details>
 
@@ -505,19 +505,19 @@ Relier la connexion de l'étape 22 à un processus, puis vérifier son chemin.
 
 | Notion | Ce que le labo a montré |
 |---|---|
-| **Handshake TCP** | SYN, SYN-ACK, ACK, toujours ouvert par le client (étape 18). |
-| **LHOST / LPORT** | Le payload sait où appeler (`LHOST`, requis) et sur quel port (`LPORT`, 4444 par défaut) ; le handler doit écouter exactement au même endroit (étapes 13 et 28). |
-| **Encodage ≠ protection** | Shikata Ga Nai modifie le contenu à chaque génération mais son décodeur reste repérable ; la détection moderne se fonde sur le **comportement** (étape 9). |
-| **Traces serveur** | Un agent `WindowsPowerShell` dans `access.log` trahit un téléchargement scripté (étape 16). |
+| **Handshake TCP** | SYN, SYN-ACK, ACK, toujours ouvert par le client (étape 17). |
+| **LHOST / LPORT** | Le payload sait où appeler (`LHOST`, requis) et sur quel port (`LPORT`, 4444 par défaut) ; le handler doit écouter exactement au même endroit (étapes 12 et 26). |
+| **Encodage ≠ protection** | Shikata Ga Nai modifie le contenu à chaque génération mais son décodeur reste repérable ; la détection moderne se fonde sur le **comportement** (étape 8). |
+| **Traces serveur** | Un agent `WindowsPowerShell` dans `access.log` trahit un téléchargement scripté (étape 15). |
 | **Connexion suspecte ≠ malveillante** | `192.168.56.103:1514` était l'agent Wazuh : toujours relier une connexion à son processus, son chemin et sa signature (étapes 22 et 28). |
 
 **Trois indicateurs de compromission à surveiller :** une connexion sortante vers un port atypique depuis un processus inattendu · un exécutable lancé depuis `Temp` ou `AppData` sans signature · un téléchargement scripté suivi d'une exécution.
 
-**Trois protections qui comptent :** un antivirus ou EDR actif en temps réel (étape 26) · le filtrage du trafic **sortant** et la segmentation · la journalisation et la supervision (Sysmon, Wazuh, IDS).
+**Trois protections qui comptent :** un antivirus ou EDR actif en temps réel (étape 24) · le filtrage du trafic **sortant** et la segmentation · la journalisation et la supervision (Sysmon, Wazuh, IDS).
 
 ## Limites assumées
 
-- **Non fourni :** la session de démonstration (partie 5) et le PCAP de connexion inversée sur le port 4444 sont des documents de l'enseignant. Ils ne sont pas simulés : l'étape 21 montre honnêtement un filtre vide.
+- **Non fourni :** la session de démonstration (partie 5) et le PCAP de connexion inversée sur le port 4444 sont des documents de l'enseignant. Ils ne sont pas simulés : l'étape 20 montre honnêtement un filtre vide.
 - **Volontairement non exécuté :** génération de `backdoor.exe`, démarrage du handler, session Meterpreter. L'énoncé les interdit.
 - Deux réglages du labo sont documentés : l'adresse IP de Kali est temporaire, et la règle de pare-feu de l'étape 5 a été **supprimée** après le TP.
 
