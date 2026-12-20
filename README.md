@@ -4,12 +4,8 @@
 
 **Un laboratoire défensif et isolé : comprendre, observer et détecter une connexion inversée, sans jamais lancer d'attaque.**
 
-![Metasploit](https://img.shields.io/badge/Metasploit-6.5.7--dev-FFE600?style=for-the-badge&labelColor=000000)
-![Wireshark](https://img.shields.io/badge/Wireshark-4.6.9-FFE600?style=for-the-badge&labelColor=000000)
-![Kali](https://img.shields.io/badge/Kali-Linux-FFE600?style=for-the-badge&labelColor=000000)
-![Windows](https://img.shields.io/badge/Windows-10-FFE600?style=for-the-badge&labelColor=000000)
-![Reseau](https://img.shields.io/badge/R%C3%A9seau-Host--Only-FFE600?style=for-the-badge&labelColor=000000)
-![Usage](https://img.shields.io/badge/Usage-d%C3%A9fensif-FFE600?style=for-the-badge&labelColor=000000)
+
+**Metasploit · MSFvenom · Wireshark · Kali Linux · Windows 10 · Host-Only**
 
 `EMSI` · Pr. Akram CHHAYBI · Omar BABBA · 20 décembre 2026
 
@@ -37,7 +33,7 @@ Pour la détecter, il faut d'abord savoir à quoi elle ressemble. Ce TP le fait 
 - on observe un transfert HTTP réel, des journaux du serveur jusqu'au paquet dans Wireshark ;
 - on apprend à relier une connexion réseau à son **processus** côté Windows.
 
-Chaque capture ci-dessous est la preuve d'une commande réellement exécutée dans les machines virtuelles. Les éléments importants sont **surlignés en jaune**.
+Chaque capture ci-dessous est la preuve d'une commande réellement exécutée dans les machines virtuelles. Les éléments importants sont **surlignés au marqueur jaune** (sans cadre, le texte reste lisible).
 
 ## Le laboratoire
 
@@ -63,10 +59,6 @@ flowchart LR
         C2["Windows 192.168.56.20"] -- "SYN, GET /tp3.txt" --> K2["Kali : Apache, port 80"]
         K2 -- "SYN-ACK, 200 OK" --> C2
     end
-    style C1 fill:#FFE600,stroke:#000,color:#000
-    style K1 fill:#000,stroke:#000,color:#FFE600
-    style C2 fill:#FFE600,stroke:#000,color:#000
-    style K2 fill:#000,stroke:#000,color:#FFE600
 ```
 
 Dans les deux cas c'est **le client qui ouvre la connexion**. Dans le transfert HTTP du labo il va vers un serveur web ; dans une connexion inversée il va vers l'attaquant, ce qui se reconnaît à un SYN **sortant** vers un port atypique comme `4444`.
